@@ -11,5 +11,5 @@ export async function scoutModel(): Promise<LanguageModel | null> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return null;
   const openrouter = createOpenRouter({ apiKey });
-  return openrouter(process.env.ASSISTANT_MODEL || "google/gemini-2.5-flash");
+  return openrouter(process.env.ASSISTANT_MODEL || "anthropic/claude-haiku-5.5");
 }

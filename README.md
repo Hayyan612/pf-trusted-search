@@ -113,7 +113,7 @@ Everything works as a guest: the brief, shortlist and contact details stay in th
 
 - Auth: Better Auth on Postgres. Tables are created on first use (`lib/db.ts`); `/api/health` reports the database state.
 - Sync: `GET/PUT /api/shortlist` and `GET/PUT /api/brief`.
-- Google sign-in turns on with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Scout's AI turns on with `OPENROUTER_API_KEY` (model: `ASSISTANT_MODEL`, default `google/gemini-2.5-flash`).
+- Google sign-in turns on with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Scout's AI turns on with `OPENROUTER_API_KEY` (model: `ASSISTANT_MODEL`, default `anthropic/claude-haiku-5.5`).
 
 ## Docs
 
