@@ -61,7 +61,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
         </p>
         <div className={cn("mt-3 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 text-[13px] font-medium", s.flats === 0 && "hidden")}>
           <Link href={q({ view: "flats" })} className={cn("rounded-lg py-2 text-center transition-colors duration-200", view === "flats" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
-            Real flats ({s.flats - s.hidden})
+            Real flats ({s.flats})
           </Link>
           <Link href={q({ view: "ads" })} className={cn("rounded-lg py-2 text-center transition-colors duration-200", view === "ads" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
             All ads ({s.ads})

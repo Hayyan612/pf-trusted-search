@@ -3,11 +3,12 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { BUILDING, CAPTURED_AT, summary } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
+/** Each suggestion goes to Scout as a sentence, so every part of it (budget, dates) is read, not just the bedrooms. */
 const PROMPTS = [
-  { q: "2-bed to rent under 130k", href: "/search?kind=rent&beds=2" },
-  { q: "1-bed, moving this month", href: "/search?kind=rent&beds=1" },
-  { q: "Buy a 2-bed", href: "/search?kind=sale&beds=2" },
-];
+  { label: "2-bed to rent under 130k", q: "2-bed to rent under 130k a year" },
+  { label: "1-bed, moving this month", q: "1-bed to rent, moving in this month" },
+  { label: "Buy a 2-bed", q: "Buy a 2-bed" },
+].map((p) => ({ ...p, href: `/assistant?q=${encodeURIComponent(p.q)}` }));
 
 const IDEAS = [
   { n: "01", t: "One card per real flat", d: "Ads that show the same flat are grouped, with every agency's price side by side." },
@@ -53,19 +54,29 @@ export default function Home() {
         </p>
 
         <div className={cn(RISE, "mt-10")} style={delay(3)}>
-          <Link
-            href="/assistant"
-            className="group flex items-center gap-3 rounded-full border border-foreground/10 bg-white/80 py-2 pr-2 pl-5 shadow-[0_12px_40px_-20px_oklch(0.35_0.12_285/0.45)] backdrop-blur transition-[border-color,box-shadow] duration-300 hover:border-primary/30 hover:shadow-[0_18px_50px_-18px_oklch(0.35_0.12_285/0.6)]"
+          <form
+            action="/assistant"
+            method="get"
+            className="group flex items-center gap-3 rounded-full border border-foreground/10 bg-white/80 py-2 pr-2 pl-5 shadow-[0_12px_40px_-20px_oklch(0.35_0.12_285/0.45)] backdrop-blur transition-[border-color,box-shadow] duration-300 focus-within:border-primary/30 hover:border-primary/30 hover:shadow-[0_18px_50px_-18px_oklch(0.35_0.12_285/0.6)]"
           >
-            <span className="flex-1 truncate text-[15px] text-muted-foreground">What are you looking for?</span>
-            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-[14px] font-medium text-primary-foreground transition-transform duration-300 group-hover:translate-x-0.5">
+            <label htmlFor="home-q" className="sr-only">What are you looking for?</label>
+            <input
+              id="home-q"
+              name="q"
+              type="text"
+              maxLength={600}
+              autoComplete="off"
+              placeholder="What are you looking for?"
+              className="min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            <button type="submit" className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-[14px] font-medium text-primary-foreground transition-transform duration-300 group-hover:translate-x-0.5">
               Ask Scout <ArrowRight className="size-4" />
-            </span>
-          </Link>
+            </button>
+          </form>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 pl-1 text-[13px]">
             {PROMPTS.map((p) => (
-              <Link key={p.q} href={p.href} className="text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline">
-                {p.q}
+              <Link key={p.label} href={p.href} className="text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline">
+                {p.label}
               </Link>
             ))}
             <Link href="/assistant?demo=1" className="font-medium text-primary underline-offset-4 hover:underline">

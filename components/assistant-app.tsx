@@ -91,8 +91,8 @@ function Reading({ text }: { text: string }) {
   );
 }
 
-function Onboarding({ onDone }: { onDone: (b: Brief) => void }) {
-  const [text, setText] = useState("");
+function Onboarding({ onDone, initialText }: { onDone: (b: Brief) => void; initialText?: string | null }) {
+  const [text, setText] = useState(initialText ?? "");
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Brief | null>(null);
   const [asked, setAsked] = useState(false);
@@ -113,6 +113,12 @@ function Onboarding({ onDone }: { onDone: (b: Brief) => void }) {
       setBusy(false);
     }
   };
+
+  // Text typed on the home page arrives as ?q=; read it straight away so the person never types it twice.
+  useEffect(() => {
+    if (initialText) read(initialText);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialText]);
 
   const step: "ask" | "reading" | "quick" | "review" = busy ? "reading" : !draft ? "ask" : !asked && missingEssentials(draft).length > 0 ? "quick" : "review";
   const dot = step === "ask" || step === "reading" ? 0 : step === "quick" ? 1 : 2;
@@ -304,6 +310,19 @@ function WelcomeBack() {
 export function AssistantApp({ chatEnabled }: { chatEnabled: boolean }) {
   const brief = useBrief();
   const [editing, setEditing] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q")?.trim().slice(0, 600);
+    if (q) {
+      // A new request from the home page starts a fresh brief instead of reopening an old one.
+      saveBrief(null);
+      setQuery(q);
+      params.delete("q");
+      const rest = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+    }
+  }, []);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("demo") === "1" && !brief) saveBrief(DEMO_BRIEF);
   }, [brief]);
@@ -314,7 +333,7 @@ export function AssistantApp({ chatEnabled }: { chatEnabled: boolean }) {
         <AnimatePresence mode="wait" initial={false}>
           {!brief ? (
             <motion.div key="onboarding" className="px-4 pt-8 pb-10 md:pt-14" exit={{ opacity: 0, y: -12, transition: { duration: 0.25 } }}>
-              <Onboarding onDone={(b) => { saveBrief(b); toast.success("Brief saved"); }} />
+              <Onboarding key={query ?? ""} initialText={query} onDone={(b) => { saveBrief(b); setQuery(null); toast.success("Brief saved"); }} />
             </motion.div>
           ) : (
             <motion.div

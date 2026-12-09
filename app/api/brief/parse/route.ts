@@ -17,7 +17,7 @@ export async function POST(req: Request) {
         model,
         schema: BriefSchema,
         system:
-          "Extract a home-search brief for Princess Tower, Dubai Marina. Today is 25 Nov 2026. Rent prices are yearly AED; convert a monthly budget to yearly. Fill a field ONLY if the person said it. If they did not say when they move, moveIn must be null (not 'asap'). If they did not mention furnishing, furnished is 'any'. Never invent a budget, bedrooms, dates, household, workplace or must-haves: null or empty is the right answer when unsure.",
+          `Extract a home-search brief for Princess Tower, Dubai Marina. Today is ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dubai" })}. Rent prices are yearly AED; convert a monthly budget to yearly. Fill a field ONLY if the person said it. If they did not say when they move, moveIn must be null (not 'asap'). If they did not mention furnishing, furnished is 'any'. Never invent a budget, bedrooms, dates, household, workplace or must-haves: null or empty is the right answer when unsure.`,
         prompt: text,
       });
       return NextResponse.json({ brief: object, source: "ai" });

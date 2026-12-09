@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { LogOut, Cloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,7 +12,11 @@ import { replaceShortlist } from "@/lib/shortlist";
 export function UserMenu() {
   const { data, isPending } = useSession();
   const router = useRouter();
-  if (isPending) return <div className="size-8" />;
+  // The server never knows the session, so render the placeholder until mounted; otherwise a cached
+  // client session renders different HTML during hydration (React error #418).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted || isPending) return <div className="size-8" />;
   if (!data) {
     return (
       <div className="flex items-center gap-2">

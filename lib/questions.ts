@@ -30,7 +30,9 @@ export function questionsFor(l: Listing, fromBrief: string[] = []): { id: string
     if (c.code === "same_unit") extra.push({ id: c.code, text: "This flat is advertised by other agencies at other prices. Which price is current?", why: c.label, on: true });
     if (c.code === "stale") extra.push({ id: c.code, text: "The ad is a few months old. Is it really still free?", why: c.label, on: true });
   }
-  const already = (t: string) => base.some((q) => /chiller/i.test(q.text) && /chiller/i.test(t));
+  // A brief question is dropped when a base question already covers the same topic (e.g. service charges for buyers).
+  const TOPICS = [/chiller/i, /service charge/i];
+  const already = (t: string) => TOPICS.some((re) => re.test(t) && base.some((q) => re.test(q.text)));
   fromBrief.forEach((text, i) => {
     if (!already(text)) extra.push({ id: `brief-${i}`, text, why: "You asked", on: true });
   });

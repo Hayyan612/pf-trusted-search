@@ -67,7 +67,7 @@ function MatchRow({ m, rank }: { m: Match; rank?: number }) {
         </div>
         <div className="truncate text-[12px] text-muted-foreground">{l.beds}-bed · {l.size.toLocaleString()} sq ft · {l.broker}</div>
         <div className="flex flex-wrap gap-1">
-          {m.fits.slice(0, 3).map((f) => (
+          {m.fits.map((f) => (
             <Badge key={f} variant="secondary" className="max-w-full gap-1 bg-emerald-50 text-left font-normal whitespace-normal text-emerald-800"><CheckCircle2 /> {f}</Badge>
           ))}
           {n && n.tone === "high" && <Badge variant="secondary" className="max-w-full bg-sky-50 font-normal whitespace-normal text-sky-800">Offer ~AED {n.offer.toLocaleString("en-US")}</Badge>}
