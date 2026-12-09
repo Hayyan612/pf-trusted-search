@@ -88,7 +88,7 @@ export function TopFive({ brief }: { brief: Brief }) {
       <CardHeader className="space-y-3">
         <CardTitle className="flex items-center gap-2 font-display text-[28px] font-normal"><Sparkles className="size-5 text-primary" /> Your trusted shortlist</CardTitle>
         <Funnel flats={m.counts.flats} fit={m.counts.fit} trusted={m.counts.trusted} kind={m.kind} />
-        <CardDescription>Here are the best {Math.min(5, m.top.length)}, ranked by TrueUnit&apos;s checks, how well each fits, and price against registered deals.</CardDescription>
+        {m.top.length > 0 && <CardDescription>Here are the best {Math.min(5, m.top.length)}, ranked by TrueUnit&apos;s checks, how well each fits, and price against registered deals.</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-3">
         {m.top.length === 0 ? (
