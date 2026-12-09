@@ -12,7 +12,7 @@ import { AgentAvatar } from "@/components/agent-avatar";
 import { StatusPill } from "@/components/status-pill";
 import { FactLedger } from "@/components/fact-ledger";
 import { bedsLabel, budgetLabel, moveInLabel, type Brief } from "@/lib/brief";
-import { matchBrief } from "@/lib/match";
+import { matchBrief, nothingFitsHint } from "@/lib/match";
 import { getListing, priceLine, type Listing } from "@/lib/data";
 import { negotiation } from "@/lib/negotiate";
 import { useShortlist, type ShortlistItem } from "@/lib/shortlist";
@@ -101,7 +101,8 @@ export function ScoutThread({ brief, onEdit }: { brief: Brief; onEdit: () => voi
       <div className="space-y-2">
         <p>
           I read your brief: <b>{brief.purpose === "rent" ? "to rent" : "to buy"}</b>, {bedsLabel(brief.beds)}, {budgetLabel(brief).replace(/^Up to/, "up to").replace(/^Any budget/, "any budget")}, {brief.moveIn && brief.moveIn !== "flexible" ? (brief.moveIn === "asap" ? "moving in as soon as possible" : `moving in ${moveInLabel(brief.moveIn)}`) : "flexible on dates"}.
-          Of <b>{m.counts.flats}</b> real flats in Princess Tower, <b>{m.counts.fit}</b> fit and <b>{m.counts.trusted}</b> look genuine. I would start with these {Math.min(5, m.top.length)}.
+          Of <b>{m.counts.flats}</b> real flats in Princess Tower, <b>{m.counts.fit}</b> fit and <b>{m.counts.trusted}</b> look genuine.{" "}
+          {m.top.length ? `I would start with these ${Math.min(5, m.top.length)}.` : <>{nothingFitsHint(brief)} Change your brief and I will look again.</>}
         </p>
         <ol className="space-y-1">
           {m.top.map((x, i) => (

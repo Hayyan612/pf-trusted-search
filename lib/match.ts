@@ -76,3 +76,20 @@ export function matchBrief(brief: Brief) {
     more: trusted.slice(5, 15),
   };
 }
+
+/** When nothing fits, one plain sentence on why and what is closest, so Scout never says "these 0". */
+export function nothingFitsHint(brief: Brief): string {
+  const kind: "rent" | "sale" = brief.purpose === "buy" ? "sale" : "rent";
+  const listings = unitsFor(kind).map((u) => u.listing).filter((l) => l.status !== "hide");
+  const label = (b: number) => (b === 0 ? "studios" : `${b}-beds`);
+  const missing = brief.beds.filter((b) => !listings.some((l) => l.beds === b));
+  if (missing.length && missing.length === brief.beds.length) {
+    const have = [...new Set(listings.map((l) => l.beds))].sort((a, b) => a - b);
+    return `Princess Tower has no ${missing.map(label).join(" or ")} ${kind === "rent" ? "to rent" : "for sale"} right now; it has ${have.map((b) => (b === 0 ? "studios" : `${b}-bed`)).join(", ")} flats.`;
+  }
+  const pool = brief.beds.length ? listings.filter((l) => brief.beds.includes(l.beds)) : listings;
+  const cheapest = pool.reduce<(typeof pool)[number] | undefined>((a, l) => (!a || l.price < a.price ? l : a), undefined);
+  if (cheapest && brief.budgetMax && cheapest.price > brief.budgetMax)
+    return `The cheapest match here is AED ${cheapest.price.toLocaleString("en-US")}${kind === "rent" ? " a year" : ""}, above your budget.`;
+  return "Try loosening one must-have or the move-in date.";
+}
