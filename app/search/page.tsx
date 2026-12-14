@@ -1,12 +1,12 @@
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { SearchX, Sparkles } from "lucide-react";
 import { ListingCard } from "@/components/listing-card";
 import { HiddenAds } from "@/components/hidden-ads";
 import { Suspense } from "react";
 import { SearchFilters } from "@/components/search-filters";
 import { listingsFor, unitsFor, BUILDING, type Listing } from "@/lib/data";
-import { heading, matches, parseFilters, sorter, toParams, type Facet } from "@/lib/search-filters";
+import { explainNoFlats, heading, matches, parseFilters, sorter, toParams, type Facet, type Filters } from "@/lib/search-filters";
 import { cn } from "@/lib/utils";
 
 type SP = Promise<Record<string, string | undefined>>;
@@ -36,6 +36,8 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
     ask: units.filter((u) => u.listing.status === "ask").length,
     clear: units.filter((u) => u.listing.status === "ok").length,
   };
+  const noFlats = s.flats === 0 ? explainNoFlats(facets, f) : null;
+  const fixHref = (patch: Partial<Filters>) => `/search?${toParams({ ...f, ...patch }, { view })}`;
 
   return (
     <div className="mx-auto max-w-7xl pt-3 md:px-8 md:pt-6">
@@ -56,8 +58,14 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
           <Sparkles className="size-4" /> Scout checked these {s.ads} ads
         </div>
         <p className="mt-1 text-[15px] leading-snug">
-          {s.flats === 0 ? "No flats match these filters." : <>They are <b>{s.flats} real flats</b>.</>} {s.clear} look genuine, {s.ask} need a question to the agent
-          {s.hidden > 0 && <>, and {s.hidden} look misleading</>}.
+          {s.flats === 0 ? (
+            "No flats match these filters yet. See why below."
+          ) : (
+            <>
+              They are <b>{s.flats} real flats</b>. {s.clear} look genuine, {s.ask} need a question to the agent
+              {s.hidden > 0 && <>, and {s.hidden} look misleading</>}.
+            </>
+          )}
         </p>
         <div className={cn("mt-3 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 text-[13px] font-medium", s.flats === 0 && "hidden")}>
           <Link href={q({ view: "flats" })} className={cn("rounded-lg py-2 text-center transition-colors duration-200", view === "flats" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
@@ -73,11 +81,26 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
       </aside>
 
       <div className="mt-4 grid gap-4 px-4 md:mt-0 md:px-0">
-        {s.flats === 0 && (
-          <Card className="items-center gap-2 border-dashed p-8 text-center shadow-none">
-            <p className="text-[15px] font-medium">No flats in {BUILDING} match all of these.</p>
-            <p className="text-[13px] text-muted-foreground">Remove a filter above, or tell Scout what matters and it will ask agents about the rest.</p>
-            <Link href="/assistant" className="text-[13px] font-medium text-primary underline underline-offset-4">Ask Scout</Link>
+        {noFlats && (
+          <Card role="status" className="items-center gap-3 border-dashed border-amber-300 bg-amber-50/60 p-6 text-center shadow-none md:p-8">
+            <SearchX className="size-6 text-amber-700" aria-hidden />
+            <p className="text-[15px] font-medium">No flats in {BUILDING} match all of these</p>
+            <p className="max-w-md text-[13px] text-muted-foreground">{noFlats.reason}</p>
+            {noFlats.fixes.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[12px] font-medium text-muted-foreground">Change your search:</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {noFlats.fixes.map((fx) => (
+                    <Link key={fx.label} href={fixHref(fx.patch)} className="rounded-full border border-primary/30 bg-background px-3 py-1.5 text-[13px] text-primary transition-colors hover:bg-accent">
+                      {fx.label} <span className="text-muted-foreground">· {fx.count} {fx.count === 1 ? "flat" : "flats"}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="text-[12px] text-muted-foreground">
+              Or <Link href="/assistant" className="font-medium text-primary underline underline-offset-4">tell Scout what matters</Link> and it will ask agents about the rest.
+            </p>
           </Card>
         )}
         {view === "flats" ? (

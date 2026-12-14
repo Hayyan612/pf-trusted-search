@@ -10,7 +10,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { StatusPill } from "@/components/status-pill";
 import { FadeImage } from "@/components/fade-image";
 import { AskAgents } from "@/components/ask-agents";
-import { matchBrief, type Match } from "@/lib/match";
+import { explainNoMatch, matchBrief, type Match } from "@/lib/match";
+import { NoMatchCard } from "@/components/no-match";
 import { priceLine } from "@/lib/data";
 import type { Brief } from "@/lib/brief";
 import { negotiation } from "@/lib/negotiate";
@@ -83,6 +84,7 @@ function MatchRow({ m, rank }: { m: Match; rank?: number }) {
 /** Scout's trusted shortlist for the brief: the funnel, the top 5 with reasons, and one action. Rows re-sort smoothly when the brief changes. */
 export function TopFive({ brief }: { brief: Brief }) {
   const m = useMemo(() => matchBrief(brief), [brief]);
+  const noMatch = useMemo(() => (m.top.length ? null : explainNoMatch(brief)), [m, brief]);
   return (
     <Card className="border-primary/20 shadow-lg shadow-primary/5">
       <CardHeader className="space-y-3">
@@ -91,10 +93,8 @@ export function TopFive({ brief }: { brief: Brief }) {
         {m.top.length > 0 && <CardDescription>Here are the best {Math.min(5, m.top.length)}, ranked by TrueUnit&apos;s checks, how well each fits, and price against registered deals.</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-3">
-        {m.top.length === 0 ? (
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-xl border border-dashed p-4 text-[14px] text-muted-foreground">
-            Nothing fits this brief yet. Try a higher budget or another bedroom count.
-          </motion.p>
+        {noMatch ? (
+          <NoMatchCard brief={brief} noMatch={noMatch} />
         ) : (
           <>
             <motion.div layout className="space-y-2">

@@ -100,9 +100,12 @@ export function ScoutThread({ brief, onEdit }: { brief: Brief; onEdit: () => voi
     body: (
       <div className="space-y-2">
         <p>
-          I read your brief: <b>{brief.purpose === "rent" ? "to rent" : "to buy"}</b>, {bedsLabel(brief.beds)}, {budgetLabel(brief).replace(/^Up to/, "up to").replace(/^Any budget/, "any budget")}, {brief.moveIn && brief.moveIn !== "flexible" ? (brief.moveIn === "asap" ? "moving in as soon as possible" : `moving in ${moveInLabel(brief.moveIn)}`) : "flexible on dates"}.
-          Of <b>{m.counts.flats}</b> real flats in Princess Tower, <b>{m.counts.fit}</b> fit and <b>{m.counts.trusted}</b> look genuine.{" "}
-          {m.top.length ? `I would start with these ${Math.min(5, m.top.length)}.` : <>{nothingFitsHint(brief)} Change your brief and I will look again.</>}
+          I read your brief: <b>{brief.purpose === "rent" ? "to rent" : "to buy"}</b>, {bedsLabel(brief.beds)}, {budgetLabel(brief).replace(/^Up to/, "up to").replace(/^Any budget/, "any budget")}, {brief.moveIn && brief.moveIn !== "flexible" ? (brief.moveIn === "asap" ? "moving in as soon as possible" : `moving in ${moveInLabel(brief.moveIn)}`) : "flexible on dates"}.{" "}
+          {m.top.length ? (
+            <>Of <b>{m.counts.flats}</b> real flats in Princess Tower, <b>{m.counts.fit}</b> fit and <b>{m.counts.trusted}</b> look genuine. I would start with these {Math.min(5, m.top.length)}.</>
+          ) : (
+            <>I checked all <b>{m.counts.flats}</b> real flats in Princess Tower, but none of them fit yet. {nothingFitsHint(brief)} Tap a change in the shortlist below, or edit your brief, and I will look again.</>
+          )}
         </p>
         <ol className="space-y-1">
           {m.top.map((x, i) => (

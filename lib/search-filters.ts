@@ -168,3 +168,73 @@ export function bedsBathsLabel(f: Filters) {
   if (f.baths.length) parts.push(`${[...f.baths].sort().map((b) => (b === BATHS_MAX ? `${BATHS_MAX}+` : b)).join(", ")} Baths`);
   return parts.length ? parts.join(", ") : "Beds & Baths";
 }
+
+const bedsPlural = (b: number) => (b === 0 ? "studios" : b >= BEDS_MAX ? `${BEDS_MAX}+ bed flats` : `${b}-bed flats`);
+
+export interface FilterFix {
+  label: string; // link text, e.g. "Raise max price to AED 85k/yr"
+  patch: Partial<Filters>; // filters to change
+  count: number; // real flats that would then show
+}
+
+export interface NoFlats {
+  reason: string;
+  fixes: FilterFix[];
+}
+
+/**
+ * Why a search shows no flats, and which single filter change brings flats back.
+ * Tries dropping each active filter on its own; null when flats match.
+ */
+export function explainNoFlats(facets: Facet[], f: Filters): NoFlats | null {
+  if (countFlats(facets, f) > 0) return null;
+  const ofKind = facets.filter((x) => x.kind === f.kind);
+  const where = f.kind === "rent" ? "to rent" : "for sale";
+  if (!ofKind.length) return { reason: `There are no flats ${where} in this building right now.`, fixes: [] };
+
+  const per = f.kind === "rent" && f.period === "monthly" ? 12 : 1;
+  const unit = f.kind === "rent" ? (per === 12 ? "/mo" : "/yr") : "";
+  const price = (v: number) => `AED ${aedShort(Math.round(v / per))}${unit}`;
+  const fixes: FilterFix[] = [];
+  const add = (label: string, patch: Partial<Filters>) => {
+    const count = countFlats(facets, { ...f, ...patch });
+    if (count > 0) fixes.push({ label, patch, count });
+  };
+
+  // Price: the cheapest / dearest flat that passes every other filter.
+  const rest = ofKind.filter((x) => matches(x, { ...f, pmin: undefined, pmax: undefined }));
+  const cheapest = rest.length ? Math.min(...rest.map((x) => x.price)) : undefined;
+  const dearest = rest.length ? Math.max(...rest.map((x) => x.price)) : undefined;
+  const tooLow = f.pmax !== undefined && cheapest !== undefined && cheapest > f.pmax;
+  const tooHigh = f.pmin !== undefined && dearest !== undefined && dearest < f.pmin;
+  if (tooLow) add(`Raise max price to ${price(cheapest!)}`, { pmax: cheapest });
+  if (tooHigh) add(`Lower min price to ${price(dearest!)}`, { pmin: dearest });
+  if (f.beds.length) {
+    // Nearest sizes that exist, then any size.
+    const asked = Math.min(...f.beds);
+    const others = [...new Set(ofKind.map((x) => Math.min(x.beds, BEDS_MAX)))].filter((b) => !f.beds.includes(b));
+    for (const b of others.sort((x, y) => Math.abs(x - asked) - Math.abs(y - asked)).slice(0, 2)) add(`Show ${bedsPlural(b)}`, { beds: [b] });
+    add("Any number of beds", { beds: [] });
+  }
+  if (f.baths.length) add("Any number of baths", { baths: [] });
+  if (f.fu) add("Any furnishing", { fu: undefined });
+  if (f.smin !== undefined || f.smax !== undefined) add("Any size", { smin: undefined, smax: undefined });
+  for (const a of f.am) add(`Without "${a}"`, { am: f.am.filter((x) => x !== a) });
+  if (!tooLow && !tooHigh && (f.pmin !== undefined || f.pmax !== undefined)) add("Any price", { pmin: undefined, pmax: undefined });
+  fixes.sort((a, b) => b.count - a.count);
+
+  const bedsHave = new Set(ofKind.map((x) => Math.min(x.beds, BEDS_MAX)));
+  let reason: string;
+  if (f.beds.length && f.beds.every((b) => !bedsHave.has(b))) {
+    reason = `This building has no ${f.beds.map(bedsPlural).join(" or ")} ${where} right now.`;
+  } else if (tooLow) {
+    reason = `Your max price is ${price(f.pmax!)}, but the cheapest flat matching your other filters is ${price(cheapest!)}.`;
+  } else if (tooHigh) {
+    reason = `Your min price is ${price(f.pmin!)}, but the dearest flat matching your other filters is ${price(dearest!)}.`;
+  } else if (f.am.length && countFlats(facets, { ...f, am: [] }) > 0) {
+    reason = `None of the flats matching your other filters list ${f.am.map((a) => `"${a}"`).join(" and ")}.`;
+  } else {
+    reason = "No single flat here matches all of these filters at once.";
+  }
+  return { reason, fixes: fixes.slice(0, 4) };
+}

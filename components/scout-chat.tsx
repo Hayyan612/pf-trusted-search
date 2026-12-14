@@ -11,10 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { AskAgents } from "@/components/ask-agents";
+import { NoMatchCard } from "@/components/no-match";
 import { StatusPill } from "@/components/status-pill";
 import { bedsLabel, budgetLabel, extraTags, moveInLabel, type Brief } from "@/lib/brief";
 import { saveBrief } from "@/lib/brief-store";
 import { getListing, priceLine, type Severity } from "@/lib/data";
+import type { NoMatch } from "@/lib/match";
 import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = ["Only furnished flats", "Raise my budget by 10%", "Why is the first one ranked top?", "Ask the top 3 agents"];
@@ -59,17 +61,20 @@ function ToolCard({ part }: { part: { type: string; state?: string; toolCallId?:
     const counts = out.counts as { fit: number; trusted: number };
     return (
       <Card className="gap-2 py-3"><CardContent className="space-y-2 px-3">
-        <div className="text-[13px] font-medium">Brief updated · {counts.fit} flats fit, {counts.trusted} look genuine</div>
+        <div className="text-[13px] font-medium">Brief updated · {out.noMatch ? "no flats fit yet" : `${counts.fit} flats fit, ${counts.trusted} look genuine`}</div>
         <div className="flex flex-wrap gap-1">
           {[b.purpose === "rent" ? "Rent" : "Buy", budgetLabel(b), bedsLabel(b.beds), b.furnished === "any" ? "Any furnishing" : b.furnished === "yes" ? "Furnished" : "Unfurnished", `Move in: ${moveInLabel(b.moveIn)}`, ...extraTags(b), ...b.mustHaves.map((m) => m[0].toUpperCase() + m.slice(1))].map((t) => (
             <Badge key={t} variant="secondary" className="max-w-full font-normal whitespace-normal">{t}</Badge>
           ))}
         </div>
-        <ShortlistMini top={(out.top as TopItem[]).slice(0, 5)} />
+        {out.noMatch ? <NoMatchCard brief={b} noMatch={out.noMatch as NoMatch} compact /> : <ShortlistMini top={(out.top as TopItem[]).slice(0, 5)} />}
       </CardContent></Card>
     );
   }
-  if (part.type === "tool-showShortlist") return <ShortlistMini top={(out.top as TopItem[]).slice(0, 5)} />;
+  if (part.type === "tool-showShortlist") {
+    if (out.noMatch && out.brief) return <NoMatchCard brief={out.brief as Brief} noMatch={out.noMatch as NoMatch} compact />;
+    return <ShortlistMini top={(out.top as TopItem[]).slice(0, 5)} />;
+  }
   if (part.type === "tool-explainListing") {
     if (out.error) return null;
     const checks = out.checks as { severity: Severity; label: string; detail: string }[];

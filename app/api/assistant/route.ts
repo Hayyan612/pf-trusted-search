@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from "ai";
 import { z } from "zod";
 import { BriefSchema, EMPTY_BRIEF, type Brief } from "@/lib/brief";
-import { matchBrief } from "@/lib/match";
+import { explainNoMatch, matchBrief } from "@/lib/match";
 import { getListing } from "@/lib/data";
 import { scoutModel } from "@/lib/ai";
 
@@ -14,12 +14,16 @@ Rules:
 - TrueUnit's checks decide trust, not you. Explain using the reasons tools return.
 - Change the person's brief only with updateBrief, using exactly what they asked.
 - Never message an agent yourself: askAgents only prepares a request the person must confirm.
+- If a tool returns noMatch, nothing fits: say why using noMatch.reason, then ask which change they want, naming the noMatch.fixes options. Never just report zero.
 - Keep replies to one or two short sentences in plain English. The tool output is shown as a card, so do not repeat it.`;
 
 function shortlistPayload(brief: Brief) {
   const m = matchBrief(brief);
   return {
+    brief,
     counts: m.counts,
+    // Set only when nothing fits: why, and the changes that would bring flats back.
+    noMatch: m.top.length ? null : explainNoMatch(brief),
     top: m.top.map((x) => ({ id: x.listing.id, price: x.listing.price, beds: x.listing.beds, status: x.listing.status, fits: x.fits, toAsk: x.toAsk })),
   };
 }
@@ -43,7 +47,7 @@ export async function POST(req: Request) {
         inputSchema: BriefSchema.partial(),
         execute: async (patch) => {
           const next = BriefSchema.parse({ ...brief, ...patch });
-          return { brief: next, ...shortlistPayload(next) };
+          return shortlistPayload(next);
         },
       }),
       showShortlist: tool({
